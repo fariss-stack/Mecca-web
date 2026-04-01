@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>استبيان أمانة العاصمة المقدسة</title>
+    <style>
+        @font-face {
+            font-family: 'MakkahFont';
+            src: url("{{ url_for('static', filename='Ly.ttf') }}") format('truetype');
+        }
+
+        :root {
+            --makkah-green: #2d413b;
+            --gold: #d4af37;
+            --white: #ffffff;
+            --grid-color: rgba(212, 175, 55, 0.08); /* تقليل الوضوح للنعومة */
+        }
+
+        * { font-family: 'MakkahFont', sans-serif !important; }
+
+        body {
+            background-color: var(--makkah-green);
+            color: var(--white);
+            margin: 0; padding: 40px 20px;
+            overflow-x: hidden;
+            position: relative;
+            min-height: 100vh;
+        }
+
+        /* --- الشبكة المتلاشية - مريحة للعين --- */
+        .page-grid {
+            position: fixed;
+            width: 35vw;
+            height: 35vw;
+            z-index: -1;
+            pointer-events: none;
+            background:
+                linear-gradient(var(--grid-color) 1px, transparent 1px) 0 0 / 55px 55px,
+                linear-gradient(90deg, var(--grid-color) 1px, transparent 1px) 0 0 / 55px 55px;
+        }
+        .top-right { top: 0; right: 0; -webkit-mask-image: radial-gradient(circle at top right, black 10%, transparent 65%); mask-image: radial-gradient(circle at top right, black 10%, transparent 65%); }
+        .bottom-left { bottom: 0; left: 0; -webkit-mask-image: radial-gradient(circle at bottom left, black 10%, transparent 65%); mask-image: radial-gradient(circle at bottom left, black 10%, transparent 65%); }
+
+        header { text-align: center; margin-bottom: 45px; position: relative; z-index: 10; }
+        .luxe-logo { width: 200px; filter: brightness(0) invert(1); margin-bottom: 20px; }
+        .main-title { color: var(--gold); margin-bottom: 5px; font-size: 2rem; }
+        .dept-name { display: block; color: var(--gold); font-size: 1.1rem; opacity: 0.8; }
+
+        .survey-container { 
+            max-width: 800px; margin: auto; 
+            display: flex; flex-direction: column; gap: 15px;
+            position: relative; z-index: 10;
+        }
+
+        .card-btn {
+            position: relative; width: 100%; cursor: pointer;
+            background: rgba(0, 0, 0, 0.3); border: 1px solid var(--gold);
+            clip-path: polygon(25px 0%, 100% 0, 100% calc(100% - 25px), calc(100% - 25px) 100%, 0 100%, 0 25px);
+            transition: 0.3s;
+        }
+        .card-btn:hover { background: rgba(212, 175, 55, 0.1); transform: translateY(-2px); }
+
+        .card-content {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 25px 45px; min-height: 90px;
+        }
+        .question-text { font-size: 1.25rem; flex: 1; text-align: right; line-height: 1.4; }
+        .cta-text { color: var(--gold); font-size: 0.95rem; font-weight: bold; margin-right: 25px; }
+
+        /* --- المودال المتناسق --- */
+        .modal {
+            display: none; position: fixed; inset: 0;
+            background: rgba(0,0,0,0.92); z-index: 2000;
+            align-items: center; justify-content: center; backdrop-filter: blur(12px);
+        }
+
+        .modal-content {
+            width: 90%; max-width: 500px; padding: 45px;
+            background: var(--makkah-green); border: 1px solid var(--gold);
+            text-align: center; position: relative; overflow: hidden;
+            clip-path: polygon(40px 0%, 100% 0, 100% calc(100% - 40px), calc(100% - 40px) 100%, 0 100%, 0 40px);
+        }
+
+        .modal-content::before {
+            content: ""; position: absolute; inset: 0; z-index: -1;
+            background:
+                linear-gradient(rgba(212, 175, 55, 0.05) 1px, transparent 1px) 0 0 / 50px 50px,
+                linear-gradient(90deg, rgba(212, 175, 55, 0.05) 1px, transparent 1px) 0 0 / 50px 50px;
+            -webkit-mask-image: radial-gradient(circle at top right, black 5%, transparent 60%), 
+                                 radial-gradient(circle at bottom left, black 5%, transparent 60%);
+        }
+
+        .rating-box { display: flex; justify-content: space-around; margin: 30px 0; }
+        .rate-item { cursor: pointer; transition: 0.3s; opacity: 0.5; color: #fff; }
+        .rate-item span { font-size: 3.5rem; display: block; margin-bottom: 8px; }
+        .rate-item b { font-size: 1.1rem; font-weight: normal; }
+        .rate-item:hover, .rate-item.active { opacity: 1; color: var(--gold); transform: translateY(-5px); }
+
+        textarea {
+            width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--gold);
+            color: #fff; padding: 15px; margin: 20px 0; resize: none; box-sizing: border-box; 
+            text-align: right; border-radius: 8px; font-size: 1rem;
+        }
+
+        .btn-main {
+            background: var(--gold); color: #000; border: none;
+            padding: 15px; width: 100%; font-weight: 800; cursor: pointer; font-size: 1.2rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="page-grid top-right"></div>
+<div class="page-grid bottom-left"></div>
+
+<header>
+    <img src="{{ url_for('static', filename='images/amana.png') }}" class="luxe-logo">
+    <h1 class="main-title">استبيان ملف نهاية الأسبوع</h1>
+    <span class="dept-name">الإدارة العامة للاتصال المؤسسي</span>
+</header>
+
+<div class="survey-container">
+    <div class="card-btn" onclick="openRating('البودكاست', 'شاركونا ملاحظاتكم ورأيكم عن البودكاست؟')">
+        <div class="card-content">
+            <span class="question-text">شاركونا ملاحظاتكم ورأيكم عن البودكاست؟</span>
+            <span class="cta-text">قيم الآن ←</span>
+        </div>
+    </div>
+    <div class="card-btn" onclick="openRating('المسلسلات', 'شاركونا ملاحظاتكم ورأيكم عن المسلسلات؟')">
+        <div class="card-content">
+            <span class="question-text">شاركونا ملاحظاتكم ورأيكم عن المسلسلات؟</span>
+            <span class="cta-text">قيم الآن ←</span>
+        </div>
+    </div>
+    <div class="card-btn" onclick="openRating('الفعاليات', 'شاركونا ملاحظاتكم ورأيكم عن الفعاليات؟')">
+        <div class="card-content">
+            <span class="question-text">شاركونا ملاحظاتكم ورأيكم عن الفعاليات؟</span>
+            <span class="cta-text">قيم الآن ←</span>
+        </div>
+    </div>
+    <div class="card-btn" onclick="openRating('التصميم', 'شاركونا ملاحظاتكم ورأيكم عن التصميم؟')">
+        <div class="card-content">
+            <span class="question-text">شاركونا ملاحظاتكم ورأيكم عن التصميم؟</span>
+            <span class="cta-text">قيم الآن ←</span>
+        </div>
+    </div>
+    <div class="card-btn" onclick="openRating('وقت النشر', 'شاركونا ملاحظاتكم ورأيكم عن وقت النشر؟')">
+        <div class="card-content">
+            <span class="question-text">شاركونا ملاحظاتكم ورأيكم عن وقت النشر؟</span>
+            <span class="cta-text">قيم الآن ←</span>
+        </div>
+    </div>
+    <div class="card-btn" onclick="openRating('الكتاب', 'شاركونا ملاحظاتكم ورأيكم عن الكتاب؟')">
+        <div class="card-content">
+            <span class="question-text">شاركونا ملاحظاتكم ورأيكم عن الكتاب؟</span>
+            <span class="cta-text">قيم الآن ←</span>
+        </div>
+    </div>
+    <div class="card-btn" onclick="openRating('الفيديوهات', 'شاركونا ملاحظاتكم ورأيكم عن الفيديوهات؟')">
+        <div class="card-content">
+            <span class="question-text">شاركونا ملاحظاتكم ورأيكم عن الفيديوهات؟</span>
+            <span class="cta-text">قيم الآن ←</span>
+        </div>
+    </div>
+</div>
+
+<div id="makkahModal" class="modal">
+    <div class="modal-content">
+        <div id="ratingState">
+            <h2 id="qTitle" style="color:var(--gold); font-size: 1.4rem; margin-bottom: 10px;"></h2>
+            <div class="rating-box">
+                <div class="rate-item" onclick="setRate(this, 1)"><span>😊</span><b>ممتاز</b></div>
+                <div class="rate-item" onclick="setRate(this, 2)"><span>😐</span><b>جيد</b></div>
+                <div class="rate-item" onclick="setRate(this, 3)"><span>☹️</span><b>مقبول</b></div>
+            </div>
+            <div id="commentSection" style="display:none;">
+                <textarea id="userComment" placeholder="يسعدنا سماع تفاصيل ملاحظاتكم..." rows="3"></textarea>
+                <button class="btn-main" onclick="handleSubmit()">إرسال التقييم</button>
+            </div>
+            <p onclick="closeRating()" style="margin-top:20px; cursor:pointer; opacity:0.5; font-size: 1rem;">إلغاء</p>
+        </div>
+
+        <div id="successState" style="display:none">
+            <div style="font-size: 4rem; color: var(--gold); margin-bottom: 15px;">✓</div>
+            <h2 style="color:var(--gold); font-size: 1.8rem;">شكراً لمشاركتكم!</h2>
+            <p style="font-size: 1.1rem; line-height: 1.6;">نقدر وقتكم، رأيكم يهمنا لتطوير الملف.</p>
+            <button class="btn-main" onclick="closeRating()" style="max-width: 150px; margin: auto;">إغلاق</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    function openRating(type, title) {
+        document.getElementById('qTitle').innerText = title;
+        document.getElementById('makkahModal').style.display = 'flex';
+        document.getElementById('ratingState').style.display = 'block';
+        document.getElementById('successState').style.display = 'none';
+        document.getElementById('commentSection').style.display = 'none';
+        document.querySelectorAll('.rate-item').forEach(i => i.classList.remove('active'));
+    }
+    function closeRating() { document.getElementById('makkahModal').style.display = 'none'; }
+    function setRate(el, val) {
+        document.querySelectorAll('.rate-item').forEach(i => i.classList.remove('active'));
+        el.classList.add('active');
+        document.getElementById('commentSection').style.display = 'block';
+    }
+    function handleSubmit() {
+        document.getElementById('ratingState').style.display = 'none';
+        document.getElementById('successState').style.display = 'block';
+    }
+</script>
+</body>
+</html>
